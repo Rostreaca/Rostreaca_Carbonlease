@@ -17,6 +17,7 @@ public class EventDTO {
 
 	private Long calendarNo;
 	private Long eventWriter;
+	private Long categoryNo;
 	private Date startDate;
 	private Date endDate;
 	private String title;

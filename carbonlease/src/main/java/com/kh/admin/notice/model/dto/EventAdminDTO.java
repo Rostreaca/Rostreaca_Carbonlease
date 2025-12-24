@@ -17,6 +17,7 @@ public class EventAdminDTO {
 
 	private Long calendarNo;
 	private Long eventWriter;
+	private Long categoryNo;
 	private Date start;
 	private Date end;
 	private String title;
