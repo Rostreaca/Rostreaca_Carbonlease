@@ -21,6 +21,7 @@ import com.kh.activity.model.dto.ActivityDetailDTO;
 import com.kh.activity.model.dto.ActivityFormDTO;
 import com.kh.activity.model.service.ActivityService;
 import com.kh.auth.model.vo.CustomUserDetails;
+import com.kh.common.ResponseData;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,144 +36,144 @@ public class ActivityController {
 
     /** 전체 목록 조회 */
     @GetMapping
-    public ResponseEntity<Map<String, Object>> activityAllList(
+    public ResponseEntity<ResponseData<Map<String, Object>>> activityAllList(
             @RequestParam(name = "pageNo", defaultValue = "1") int pageNo,
             @RequestParam(name = "filter", required = false) String filter,
             @RequestParam(name = "keyword", required = false) String keyword) {
         
-        return ResponseEntity.ok(activityService.activityAllList(pageNo, filter, keyword));
+        return ResponseData.ok(activityService.activityAllList(pageNo, filter, keyword));
     }
 
     /** 게시글 등록 */
     @PostMapping("/insert")
-    public ResponseEntity<?> activityInsert(
+    public ResponseEntity<ResponseData<Map>> activityInsert(
             @ModelAttribute ActivityFormDTO activity,
             @RequestParam(name = "file", required = false) MultipartFile file,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         int activityNo = activityService.activityInsert(activity, file, loginUser.getMemberNo());
-        return ResponseEntity.ok(Map.of("activityNo", activityNo));
+        return ResponseData.ok(Map.of("activityNo", activityNo));
     }
 
     /** 게시글 상세 조회 */
     @GetMapping("/{activityNo}")
-    public ActivityDetailDTO selectDetail(
+    public ResponseEntity<ResponseData<ActivityDetailDTO>> selectDetail(
             @PathVariable("activityNo") int activityNo,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         Long memberNo = (loginUser != null ? loginUser.getMemberNo() : 0L);
-        return activityService.selectDetail(activityNo, memberNo);
+        return ResponseData.ok(activityService.selectDetail(activityNo, memberNo));
     }
 
     /** 좋아요 토글 */
     @PostMapping("/{activityNo}/like")
-    public ResponseEntity<?> toggleLike(
+    public ResponseEntity<ResponseData<Map>> toggleLike(
             @PathVariable("activityNo") int activityNo,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         if (loginUser == null) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("로그인이 필요합니다!");
+            return ResponseData.badStatus("로그인이 필요합니다", HttpStatus.FORBIDDEN);
         }
 
         boolean result = activityService.toggleLike(activityNo, loginUser.getMemberNo());
-        return ResponseEntity.ok(Map.of("liked", result));
+        return ResponseData.ok(Map.of("liked", result));
     }
 
     /** 게시글 삭제 */
     @DeleteMapping("/{activityNo}")
-    public ResponseEntity<?> activityDelete(
+    public ResponseEntity<ResponseData<String>> activityDelete(
             @PathVariable("activityNo") int activityNo,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         if (loginUser == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인이 필요합니다");
+            return ResponseData.badStatus("로그인이 필요합니다", HttpStatus.UNAUTHORIZED);
         }
 
         activityService.activityDelete(activityNo, loginUser.getMemberNo());
-        return ResponseEntity.ok("success");
+        return ResponseData.ok("success");
     }
 
     /** 댓글 목록 조회 */
     @GetMapping("/{activityNo}/replies")
-    public Map<String, Object> getReplies(
+    public ResponseEntity<ResponseData<Map<String, Object>>> getReplies(
             @PathVariable("activityNo") int activityNo,
             @RequestParam(name = "pageNo", defaultValue = "1") int pageNo) {
 
-        return activityService.selectReplies(activityNo, pageNo);
+        return ResponseData.ok(activityService.selectReplies(activityNo, pageNo));
     }
 
     /** 댓글 등록 */
     @PostMapping("/{activityNo}/replies")
-    public ResponseEntity<?> insertReply(
+    public ResponseEntity<ResponseData<Integer>> insertReply(
             @PathVariable("activityNo") int activityNo,
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         if (loginUser == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인이 필요합니다.");
+        	return ResponseData.badStatus("로그인이 필요합니다", HttpStatus.UNAUTHORIZED);
         }
 
         String content = body.get("replyContent");
         Long memberNo = loginUser.getMemberNo();
 
         int result = activityService.insertReply(content, activityNo, memberNo);
-        return ResponseEntity.ok(result);
+        return ResponseData.ok(result);
     }
 
     /** 댓글 삭제 */
     @DeleteMapping("/replies/{replyNo}")
-    public ResponseEntity<?> deleteReply(
+    public ResponseEntity<ResponseData<String>> deleteReply(
             @PathVariable("replyNo") int replyNo,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         if (loginUser == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인 필요");
+        	return ResponseData.badStatus("로그인이 필요합니다", HttpStatus.UNAUTHORIZED);
         }
 
         activityService.deleteReply(replyNo, loginUser.getMemberNo());
-        return ResponseEntity.ok("deleted");
+        return ResponseData.ok("deleted");
     }
 
     /** 댓글 수정 */
     @PutMapping("/replies/{replyNo}")
-    public ResponseEntity<?> updateReply(
+    public ResponseEntity<ResponseData<String>> updateReply(
             @PathVariable("replyNo") int replyNo,
             @RequestBody Map<String, String> payload,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         if (loginUser == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인 필요");
+        	return ResponseData.badStatus("로그인이 필요합니다", HttpStatus.UNAUTHORIZED);
         }
 
         String replyContent = payload.get("replyContent");
         activityService.updateReply(replyNo, replyContent, loginUser.getMemberNo());
 
-        return ResponseEntity.ok("updated");
+        return ResponseData.ok("updated");
     }
 
     /** 조회수 증가 */
     @PostMapping("/{activityNo}/view")
-    public ResponseEntity<?> increaseViewCount(@PathVariable("activityNo") int activityNo) {
+    public ResponseEntity<ResponseData<String>> increaseViewCount(@PathVariable("activityNo") int activityNo) {
         activityService.increaseViewCount(activityNo);
-        return ResponseEntity.ok().build();
+        return ResponseData.ok("조회수 1 증가");
     }
 
     /** 게시글 수정 */
     @PutMapping("/{activityNo}")
-    public ResponseEntity<?> updateActivity(
+    public ResponseEntity<ResponseData<String>> updateActivity(
             @PathVariable("activityNo") int activityNo,
             @ModelAttribute ActivityFormDTO activity,
             @RequestParam(name = "file", required = false) MultipartFile file,
             @AuthenticationPrincipal CustomUserDetails loginUser) {
 
         if (loginUser == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인 필요");
+        	return ResponseData.badStatus("로그인이 필요합니다", HttpStatus.UNAUTHORIZED);
         }
 
         activity.setActivityNo(activityNo);
         activityService.updateActivity(activity, file, loginUser.getMemberNo());
 
-        return ResponseEntity.ok("updated");
+        return ResponseData.ok("updated");
     }
 
 }

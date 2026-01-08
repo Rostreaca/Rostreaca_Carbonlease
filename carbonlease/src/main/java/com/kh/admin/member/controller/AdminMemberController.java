@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.kh.admin.member.model.service.AdminMemberService;
+import com.kh.common.ResponseData;
 import com.kh.member.model.dto.MemberDTO;
 
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,7 @@ public class AdminMemberController {
 	private final AdminMemberService adminMemberService;
 	
 	@GetMapping
-	public ResponseEntity<List<MemberDTO>> selectMemberList(@RequestParam(name = "orderBy", defaultValue = "memberNo") String orderBy,
+	public ResponseEntity<ResponseData<List<MemberDTO>>> selectMemberList(@RequestParam(name = "orderBy", defaultValue = "memberNo") String orderBy,
 			                                  @RequestParam(name = "keyword") String keyword){
 		
 		Map<String, String> selectOptions = new HashMap();
@@ -38,23 +39,23 @@ public class AdminMemberController {
 		
 		List<MemberDTO> members = adminMemberService.selectMemberList(selectOptions);
 		
-		return ResponseEntity.status(HttpStatus.OK).body(members);
+		return ResponseData.ok(members);
 	}
 	
 	@PutMapping("/restore")
-	public ResponseEntity<String> restoreMember(@RequestParam(name = "memberNo") Long memberNo){
+	public ResponseEntity<ResponseData<String>> restoreMember(@RequestParam(name = "memberNo") Long memberNo){
 		
 		adminMemberService.restoreMember(memberNo);
 		
-		return ResponseEntity.status(HttpStatus.OK).body("회원 복구 성공");
+		return ResponseData.ok("복구 성공");
 	}
 	
 	@DeleteMapping
-	public ResponseEntity<String> deleteMember(@RequestParam(name = "memberNo") Long memberNo){
+	public ResponseEntity<ResponseData<String>> deleteMember(@RequestParam(name = "memberNo") Long memberNo){
 		
 		adminMemberService.deleteMember(memberNo);
-		
-		return ResponseEntity.status(HttpStatus.OK).body("회원 삭제 성공");
+
+		return ResponseData.ok("삭제 성공");
 		
 	}
 	

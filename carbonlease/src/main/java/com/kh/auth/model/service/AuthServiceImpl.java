@@ -37,8 +37,8 @@ public class AuthServiceImpl implements AuthService {
 	private final MemberMapper memberMapper;
 	private final AdminMemberMapper adminMemberMapper;
 	
-	private RestTemplate restTemplate = new RestTemplate();
-	private ObjectMapper objectMapper = new ObjectMapper();
+	private final RestTemplate restTemplate;
+	private final ObjectMapper objectMapper;
 	
 	private CustomUserDetails loadUser(MemberDTO member) {
 		
@@ -176,13 +176,16 @@ public class AuthServiceImpl implements AuthService {
 		
 		ResponseEntity<String> response = restTemplate.postForEntity("https://kapi.kakao.com/v2/user/me", httpEntity, String.class);
 		
-		long id = 0;
-		
+
+		Map<String, Object> kakaoUserId = new HashMap();
 		try {
-			id = (long)objectMapper.readValue(response.getBody(), Map.class).get("id");
+			kakaoUserId = objectMapper.readValue(response.getBody(), Map.class);
 		} catch (JsonProcessingException e) {
 			e.printStackTrace();
 		}
+//		Long id = Long.parseLong((String)kakaoUserId.get("id"));
+
+		Object id = kakaoUserId.get("id");
 		
 		return "Kakao"+id;
 	}
